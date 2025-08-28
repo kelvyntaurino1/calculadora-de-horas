@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calculadora de Horas — Inspeção/Retrabalho</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Fonte pixel art -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#121212; --card:#1e1e1e; --muted:#2c2c2c;
+      --text:#ffffff; --hint:#cfcfcf; --accent:#4caf50; --ok:#2e7d32; --warn:#b00020;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; padding:20px; background:var(--bg); color:var(--text);
+      font-family:"Press Start 2P", system-ui, monospace;
+      line-height:1.55; letter-spacing:.2px; font-size:12px;
+    }
+    .container{
+      max-width:860px; margin:0 auto; background:var(--card);
+      padding:18px; border-radius:14px; box-shadow:0 0 18px rgba(0,0,0,.6);
+    }
+    h2{margin:0 0 16px; text-align:center; color:var(--accent); font-size:16px}
+    .tabs{
+      display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; justify-content:center;
+    }
+    .tab-btn{
+      padding:10px 12px; border:0; border-radius:10px; cursor:pointer;
+      background:var(--muted); color:var(--text); font-weight:700; font-size:12px;
+    }
+    .tab-btn.active{background:var(--accent)}
+    .tab{display:none}
+    .tab.active{display:block}
+
+    label{display:block; margin:12px 0 6px; font-weight:700; color:#f0f0f0; font-size:11px}
+    select,input{
+      width:100%; padding:10px; border:1px solid #555; border-radius:8px;
+      background:var(--muted); color:var(--text); font-size:12px
+    }
+    select:focus,input:focus{outline:none; border-color:var(--accent)}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+    #resultadoAdm, #resultadoCad{
+      margin-top:14px; background:var(--ok); color:#fff;
+      padding:14px; border-radius:8px; font-size:12px; font-weight:700;
+    }
+    .resumo{margin-top:8px; font-size:11px; color:var(--hint)}
+    .note{margin-top:12px; font-size:10px; color:var(--hint)}
+    .warn{
+      color:#fff; background:var(--warn); padding:8px 10px; border-radius:8px;
+      display:inline-block; margin-top:10px; font-size:11px
+    }
+    .inline{display:inline-block; margin-left:6px}
+
+    /* Toggle estilizado */
+    .toggle-line{display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap}
+    .switch{position:relative; display:inline-block; width:50px; height:28px}
+    .switch input{opacity:0; width:0; height:0}
+    .slider{
+      position:absolute; cursor:pointer; inset:0;
+      background:#555; transition:.2s; border-radius:28px;
+    }
+    .slider:before{
+      position:absolute; content:""; height:20px; width:20px; left:4px; top:4px;
+      background:white; transition:.2s; border-radius:50%;
+    }
+    .switch input:checked + .slider{background:var(--accent)}
+    .switch input:checked + .slider:before{transform:translateX(22px)}
+
+    /* Responsivo */
+    @media (max-width: 720px){
+      body{padding:12px; font-size:11px}
+      .container{padding:12px; border-radius:12px}
+      .row, .row3{grid-template-columns:1fr}
+      .tab-btn{flex:1; text-align:center; padding:12px}
+      #resultadoAdm, #resultadoCad{font-size:11px}
+      select,input{font-size:11px; padding:12px}
+      h2{font-size:15px}
+      label{font-size:10px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Calculadora de Horas — Inspeção/Retrabalho</h2>
+
+    <!-- Abas centralizadas -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-adm">Horas Administrativas (Full time)</button>
+      <button class="tab-btn" data-tab="tab-cad">Lançamento de horas (Cadência)</button>
+    </div>
+
+    <!-- ABA 1: HORAS ADMINISTRATIVAS -->
+    <div id="tab-adm" class="tab active">
+      <label for="tipoMissao">Tipo de Missão</label>
+      <select id="tipoMissao">
+        <option value="fulltime" selected>Full time</option>
+        <option value="cadencia" disabled>Cadência (usar a outra aba)</option>
+      </select>
+
+      <label for="turnoAdm">Turno</label>
+      <select id="turnoAdm">
+        <option value="1">1º Turno (06:00 - 15:48)</option>
+        <option value="2">2º Turno (15:48 - 01:09)</option>
+        <option value="3">3º Turno (01:09 - 06:00)</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label for="horasOperador">Horas trabalhadas por operador</label>
+          <input type="number" id="horasOperador" placeholder="Auto pelo turno" step="0.01" min="0">
+        </div>
+        <div>
+          <label for="qtdOperadores">Quantidade de operadores</label>
+          <input type="number" id="qtdOperadores" placeholder="Ex: 5" step="1" min="1">
+        </div>
+      </div>
+
+      <div id="resultadoAdm">Total de horas administrativas: 0h 0min</div>
+      <div class="resumo" id="resumoAdm"></div>
+
+      <div class="note">
+        Observação: as horas por operador são auto-preenchidas conforme o turno (já descontando 1h de descanso),
+        mas você pode editar se a fábrica utilizar arredondamentos diferentes.
+      </div>
+    </div>
+
+    <!-- ABA 2: LANÇAMENTO DE HORAS (CADÊNCIA) -->
+    <div id="tab-cad" class="tab">
+      <div class="row3">
+        <div>
+          <label for="turnoCad">Turno</label>
+          <select id="turnoCad">
+            <option value="1">1º Turno (06:00 - 15:48)</option>
+            <option value="2">2º Turno (15:48 - 01:09)</option>
+            <option value="3">3º Turno (01:09 - 06:00)</option>
+          </select>
+        </div>
+        <div>
+          <label for="cadencia">Cadência da atividade (peças/hora)</label>
+          <input type="number" id="cadencia" placeholder="Ex: 100" step="1" min="1">
+        </div>
+        <div>
+          <label for="pecasFeitas">Peças feitas</label>
+          <input type="number" id="pecasFeitas" placeholder="Ex: 1000" step="1" min="0">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="inicio">Horário de início</label>
+          <input type="time" id="inicio" value="06:00">
+        </div>
+        <div>
+          <label for="duracaoTurnoVisu">Duração do turno (líquida)</label>
+          <input type="text" id="duracaoTurnoVisu" value="8h 48min" readonly>
+        </div>
+      </div>
+
+      <!-- Toggle de intervalo -->
+      <div class="toggle-line">
+        <span>Horário de Intervalo (Almoço/Janta)</span>
+        <label class="switch">
+          <input type="checkbox" id="toggleIntervalo" checked>
+          <span class="slider"></span>
+        </label>
+        <div id="intervaloBox" style="display:block; flex:1; min-width:120px;">
+          <input type="time" id="intervaloInicio" value="12:00" title="Início do intervalo de 1h">
+        </div>
+      </div>
+
+      <div id="resultadoCad">Horas a lançar neste turno: 0h 0min</div>
+      <div class="resumo" id="resumoCad"></div>
+
+      <div class="warn" id="sobrasAviso" style="display:none;">
+        Atenção: houve horas sobrando para o próximo período.
+        <span id="sobrasTexto" class="inline"></span>
+      </div>
+
+      <div class="warn" id="ultrapassaFimAviso" style="display:none;">
+        Aviso: o período calculado ultrapassaria o fim do turno <span id="fimTurnoTexto" class="inline"></span>. Lançamento limitado ao fim do turno.
+      </div>
+
+      <div class="note">
+        Regras: Horas ganhas = (Peças feitas ÷ Cadência).  
+        Se o **intervalo** estiver ligado, o período pausa por **1h** a partir do horário indicado e retoma em seguida.
+        O lançamento **nunca** ultrapassa o horário final do turno; o excedente vira **horas que sobraram**.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --------- Turnos (com 1h de descanso) + intervalo padrão por turno ---------
+    const SHIFTS = {
+      "1": { start: "06:00", end: "15:48", breakMin: 60, intervaloPadrao: "12:00" },
+      "2": { start: "15:48", end: "01:09", breakMin: 60, intervaloPadrao: "19:00" },
+      "3": { start: "01:09", end: "06:00", breakMin: 60, intervaloPadrao: null }
+    };
+
+    // --------- Utils de tempo ---------
+    function textoParaMinutos(hhmm){ const [h,m] = (hhmm||"00:00").split(":").map(n=>parseInt(n||"0",10)); return h*60 + m; }
+    function minutosParaHHMM(min){
+      let m = Math.round(min);
+      m = ((m % (24*60)) + (24*60)) % (24*60);
+      const h = Math.floor(m/60), mm = m % 60;
+      return `${String(h).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
+    }
+    function diffMinutos(inicio, fim){ // diferença assumindo virada de dia
+      const i = textoParaMinutos(inicio), f = textoParaMinutos(fim);
+      return f >= i ? (f - i) : (24*60 - i + f);
+    }
+    function duracaoLiquidaHoras(shiftId){
+      const s = SHIFTS[shiftId];
+      const brutoMin = diffMinutos(s.start, s.end);
+      const liquidoMin = Math.max(0, brutoMin - s.breakMin);
+      return liquidoMin / 60;
+    }
+    function horasDecimaisParaTexto(h){
+      const horas = Math.floor(h);
+      let min = Math.round((h - horas)*60);
+      if(min === 60){ min = 0; return `${horas+1}h ${min}min`; }
+      return `${horas}h ${min}min`;
+    }
+    function overlap(aStart, aEnd, bStart, bEnd){
+      return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));
+    }
+
+    // Aplica pausa de 1h no horário indicado (se cruzar)
+    // Retorna { endMin, textoPeriodo } — com "(intervalo)" se houve pausa
+    function aplicarIntervaloGenerico(inicioMin, duracaoMin, intervaloInicioStr, usarIntervalo){
+      if(!usarIntervalo){ // sem pausa
+        const endRaw = inicioMin + duracaoMin;
+        return { endMin: endRaw, textoPeriodo: `${minutosParaHHMM(inicioMin)} – ${minutosParaHHMM(endRaw)}` };
+      }
+
+      const startDayBase = Math.floor(inicioMin/(24*60))*(24*60);
+      const intervaloInicioAbs = startDayBase + textoParaMinutos(intervaloInicioStr);
+      const intervaloFimAbs = intervaloInicioAbs + 60; // 1h
+
+      let endRaw = inicioMin + duracaoMin;
+
+      // Se início dentro do intervalo → empurra para fim do intervalo
+      if (inicioMin >= intervaloInicioAbs && inicioMin < intervaloFimAbs){
+        const delta = intervaloFimAbs - inicioMin;
+        inicioMin = intervaloFimAbs;
+        endRaw += delta; // mantém duração
+      }
+
+      // Se cruza o intervalo
+      if (inicioMin < intervaloInicioAbs && endRaw > intervaloInicioAbs){
+        const parte1End = intervaloInicioAbs;
+        const endFinal = endRaw + 60; // adiciona pausa
+        const texto = `${minutosParaHHMM(inicioMin)} – ${minutosParaHHMM(parte1End)} (intervalo) ${minutosParaHHMM(intervaloFimAbs)} – ${minutosParaHHMM(endFinal)}`;
+        return { endMin: endFinal, textoPeriodo: texto };
+      }
+
+      // Não cruza o intervalo
+      return { endMin: endRaw, textoPeriodo: `${minutosParaHHMM(inicioMin)} – ${minutosParaHHMM(endRaw)}` };
+    }
+
+    // --------- Abas ---------
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabs = document.querySelectorAll(".tab");
+    tabButtons.forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        tabButtons.forEach(b=>b.classList.remove("active"));
+        tabs.forEach(t=>t.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // --------- Aba 1: Administrativas ---------
+    const tipoMissaoSelect = document.getElementById("tipoMissao");
+    const turnoAdm = document.getElementById("turnoAdm");
+    const horasOperador = document.getElementById("horasOperador");
+    const qtdOperadores = document.getElementById("qtdOperadores");
+    const resultadoAdm = document.getElementById("resultadoAdm");
+    const resumoAdm = document.getElementById("resumoAdm");
+
+    function autoHorasPorTurnoAdm(){
+      const dur = duracaoLiquidaHoras(turnoAdm.value);
+      horasOperador.value = dur.toFixed(2);
+      calcAdm();
+    }
+
+    function calcAdm(){
+      if (tipoMissaoSelect.value !== "fulltime"){
+        resultadoAdm.textContent = "Este tipo de missão ainda não está disponível.";
+        resumoAdm.textContent = "";
+        return;
+      }
+      const horas = parseFloat(horasOperador.value);
+      const ops = parseInt(qtdOperadores.value,10);
+      if (isNaN(horas) || isNaN(ops) || horas <= 0 || ops <= 0){
+        resultadoAdm.textContent = "Preencha corretamente os campos.";
+        resumoAdm.textContent = "";
+        return;
+      }
+      const totalTrabalhadas = horas * ops;
+      const adminTotal = totalTrabalhadas * 0.10;
+      const adminPorOperador = horas * 0.10;
+
+      resultadoAdm.textContent = `Total de horas administrativas: ${horasDecimaisParaTexto(adminTotal)}`;
+      resumoAdm.innerHTML =
+        `• Total de horas trabalhadas: <strong>${horasDecimaisParaTexto(totalTrabalhadas)}</strong><br>
+         • Administrativo (10%) por operador: <strong>${horasDecimaisParaTexto(adminPorOperador)}</strong>`;
+    }
+
+    turnoAdm.addEventListener("change", autoHorasPorTurnoAdm);
+    horasOperador.addEventListener("input", calcAdm);
+    qtdOperadores.addEventListener("input", calcAdm);
+    tipoMissaoSelect.addEventListener("change", calcAdm);
+
+    // --------- Aba 2: Cadência / Lançamento ---------
+    const turnoCad = document.getElementById("turnoCad");
+    const cadencia = document.getElementById("cadencia");
+    const pecasFeitas = document.getElementById("pecasFeitas");
+    const inicio = document.getElementById("inicio");
+    const duracaoTurnoVisu = document.getElementById("duracaoTurnoVisu");
+    const resultadoCad = document.getElementById("resultadoCad");
+    const resumoCad = document.getElementById("resumoCad");
+    const sobrasAviso = document.getElementById("sobrasAviso");
+    const sobrasTexto = document.getElementById("sobrasTexto");
+    const ultrapassaFimAviso = document.getElementById("ultrapassaFimAviso");
+    const fimTurnoTexto = document.getElementById("fimTurnoTexto");
+
+    const toggleIntervalo = document.getElementById("toggleIntervalo");
+    const intervaloBox = document.getElementById("intervaloBox");
+    const intervaloInicio = document.getElementById("intervaloInicio");
+
+    toggleIntervalo.addEventListener("change", ()=>{
+      intervaloBox.style.display = toggleIntervalo.checked ? "block" : "none";
+      calcCadencia();
+    });
+    intervaloInicio.addEventListener("input", calcCadencia);
+
+    function atualizarDuracaoTurnoVisu(){
+      const dur = duracaoLiquidaHoras(turnoCad.value);
+      duracaoTurnoVisu.value = (()=>{
+        const h = Math.floor(dur);
+        const m = Math.round((dur - h)*60);
+        return `${h}h ${String(m).padStart(2,"0")}min`;
+      })();
+      // Sugere início e intervalo padrão do turno
+      const s = SHIFTS[turnoCad.value];
+      inicio.value = s.start;
+      if (s.intervaloPadrao){
+        toggleIntervalo.checked = true;
+        intervaloBox.style.display = "block";
+        intervaloInicio.value = s.intervaloPadrao;
+      } else {
+        toggleIntervalo.checked = false;
+        intervaloBox.style.display = "none";
+      }
+      calcCadencia();
+    }
+
+    function calcCadencia(){
+      const s = SHIFTS[turnoCad.value];
+      const cad = parseFloat(cadencia.value);                // peças/h
+      const pcs = parseInt(pecasFeitas.value,10);            // peças
+      const inicioMinBase = textoParaMinutos(inicio.value || s.start);
+
+      if (isNaN(cad) || isNaN(pcs) || cad <= 0 || pcs < 0){
+        resultadoCad.textContent = "Preencha corretamente os campos.";
+        resumoCad.textContent = "";
+        sobrasAviso.style.display = "none";
+        ultrapassaFimAviso.style.display = "none";
+        return;
+      }
+
+      // 1) Horas ganhas e minutos ganhados
+      const horasGanhas = pcs / cad;                // horas decimais
+      const minGanhas = Math.round(horasGanhas*60); // minutos de trabalho efetivo
+
+      // 2) Janela disponível até o FIM OFICIAL do turno, a partir do início escolhido
+      const turnoInicioMin = textoParaMinutos(s.start);
+      const turnoFimAbsoluto = turnoInicioMin + diffMinutos(s.start, s.end); // fim absoluto daquele turno
+      const deslocamento = inicioMinBase - turnoInicioMin;                   // ancora no início informado
+      const fimOficialComAncora = turnoFimAbsoluto + deslocamento;
+
+      const windowStart = inicioMinBase;
+      const windowEnd   = fimOficialComAncora; // corte rígido no fim do turno
+      const windowMinutes = Math.max(0, windowEnd - windowStart);
+
+      // 3) Se tiver intervalo ligado, retiramos o pedaço de intervalo de dentro da janela
+      const usarIntervalo = toggleIntervalo.checked;
+      let intervaloStr = intervaloInicio.value || "12:00";
+      const baseDay = Math.floor(inicioMinBase/(24*60))*(24*60);
+      const intStart = baseDay + textoParaMinutos(intervaloStr);
+      const intEnd   = intStart + 60;
+
+      const overlapIntervaloNaJanela = usarIntervalo ? overlap(windowStart, windowEnd, intStart, intEnd) : 0;
+
+      // 4) Janela efetiva de trabalho dentro do turno (minutos úteis)
+      const janelaEfetivaMin = Math.max(0, windowMinutes - overlapIntervaloNaJanela);
+
+      // 5) Minutos efetivamente lançáveis neste turno (corte por fim do turno)
+      const minLancaveis = Math.min(minGanhas, janelaEfetivaMin);
+      const minSobrando  = Math.max(0, minGanhas - minLancaveis);
+
+      // 6) Construção do período textual respeitando intervalo e corte no fim do turno
+      //    (usamos a mesma função que insere "(intervalo)" e retoma depois)
+      const { endMin, textoPeriodo } =
+        aplicarIntervaloGenerico(windowStart, minLancaveis, intervaloStr, usarIntervalo);
+
+      // 7) Mensagens
+      const ultrapassariaFim = minGanhas > janelaEfetivaMin; // teria passado do fim do turno sem o corte
+
+      resultadoCad.textContent = `Horas a lançar neste turno: ${horasDecimaisParaTexto(minLancaveis/60)}`;
+      resumoCad.innerHTML =
+        `• Horas ganhas pela produção: <strong>${horasDecimaisParaTexto(minGanhas/60)}</strong><br>
+         • Período de lançamento: <strong>${textoPeriodo}</strong>`;
+
+      if (minSobrando > 0){
+        sobrasAviso.style.display = "inline-block";
+        sobrasTexto.textContent = `Sobram ${horasDecimaisParaTexto(minSobrando/60)} para o próximo período.`;
+      } else {
+        sobrasAviso.style.display = "none";
+        sobrasTexto.textContent = "";
+      }
+
+      if (ultrapassariaFim){
+        ultrapassaFimAviso.style.display = "inline-block";
+        fimTurnoTexto.textContent = `(fim do turno: ${minutosParaHHMM(fimOficialComAncora)})`;
+      } else {
+        ultrapassaFimAviso.style.display = "none";
+        fimTurnoTexto.textContent = "";
+      }
+    }
+
+    // Eventos ABA 1
+    const tipoMissaoSelectEl = document.getElementById("tipoMissao");
+    const turnoAdmEl = document.getElementById("turnoAdm");
+    turnoAdmEl.addEventListener("change", autoHorasPorTurnoAdm);
+    horasOperador.addEventListener("input", calcAdm);
+    qtdOperadores.addEventListener("input", calcAdm);
+    tipoMissaoSelectEl.addEventListener("change", calcAdm);
+
+    // Eventos ABA 2
+    turnoCad.addEventListener("change", atualizarDuracaoTurnoVisu);
+    cadencia.addEventListener("input", calcCadencia);
+    pecasFeitas.addEventListener("input", calcCadencia);
+    inicio.addEventListener("input", calcCadencia);
+    document.getElementById("toggleIntervalo").addEventListener("change", calcCadencia);
+    document.getElementById("intervaloInicio").addEventListener("input", calcCadencia);
+
+    // Inicialização
+    (function init(){
+      // Abas
+      tabButtons[0].classList.add("active");
+      document.getElementById("tab-adm").classList.add("active");
+
+      // ADM
+      autoHorasPorTurnoAdm();
+      calcAdm();
+
+      // Cadência
+      atualizarDuracaoTurnoVisu();
+      calcCadencia();
+    })();
+  </script>
+</body>
+</html>
