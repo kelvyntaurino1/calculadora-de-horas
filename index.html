@@ -9,6 +9,9 @@
     :root{
       --bg:#121212; --card:#1e1e1e; --muted:#2c2c2c;
       --text:#ffffff; --hint:#cfcfcf; --accent:#4caf50; --ok:#2e7d32; --warn:#b00020;
+      /* novo: cores para aviso de sobras (verde claro) */
+      --ok-soft:#2E7D32;       /* fundo */
+      --ok-soft-text:#FFFFFF;  /* texto */
     }
     *{box-sizing:border-box}
     html,body{height:100%}
@@ -46,10 +49,18 @@
     }
     .resumo{margin-top:8px; font-size:11px; color:var(--hint)}
     .note{margin-top:12px; font-size:10px; color:var(--hint)}
+
+    /* aviso base (vermelho) */
     .warn{
       color:#fff; background:var(--warn); padding:8px 10px; border-radius:8px;
       display:inline-block; margin-top:10px; font-size:11px
     }
+    /* aviso de SOBRAS (verde claro) */
+    .warn--sobra{
+      background:var(--ok-soft);
+      color:var(--ok-soft-text);
+    }
+
     .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
     .btn{
       border:0; border-radius:10px; padding:10px 12px; cursor:pointer;
@@ -79,7 +90,7 @@
 </head>
 <body>
   <div class="container">
-    <h2>Calculadora de Horas — Inspeção/Retrabalho</h2>
+    <h2>Calculadora de Horas — Inspeção</h2>
 
     <div class="tabs" role="tablist">
       <button class="tab-btn" data-tab="tab-adm" role="tab" aria-controls="tab-adm" aria-selected="false">Horas Administrativas (Full time)</button>
@@ -159,6 +170,7 @@
         </div>
       </div>
 
+      <!-- Toggle de intervalo -->
       <div class="toggle-line">
         <span>Horário de Intervalo (1h)</span>
         <label class="switch">
@@ -173,11 +185,13 @@
       <div id="resultadoCad">Horas a lançar neste turno: 0h 0min</div>
       <div class="resumo" id="resumoCad"></div>
 
-      <div class="warn" id="sobrasAviso" style="display:none;">
+      <!-- SOBRAS: agora verde claro -->
+      <div class="warn warn--sobra" id="sobrasAviso" style="display:none;">
         Atenção: houve horas sobrando para o próximo período.
         <span id="sobrasTexto" class="inline"></span>
       </div>
 
+      <!-- LIMITE DE TURNO: permanece vermelho -->
       <div class="warn" id="ultrapassaFimAviso" style="display:none;">
         Aviso: o período ultrapassaria o fim do turno <span id="fimTurnoTexto" class="inline"></span>. Lançamento limitado ao fim do turno.
       </div>
@@ -307,8 +321,8 @@
     });
 
     // --- DOM refs ---
-    const turnoAdm = document.getElementById("turnoAdm");
     const tipoMissaoSelect = document.getElementById("tipoMissao");
+    const turnoAdm = document.getElementById("turnoAdm");
     const horasOperador = document.getElementById("horasOperador");
     const qtdOperadores = document.getElementById("qtdOperadores");
     const resultadoAdm = document.getElementById("resultadoAdm");
@@ -370,7 +384,6 @@
     intervaloInicio.addEventListener("input", renderCad);
 
     turnoCad.addEventListener("change", ()=>{
-      // exibe a duração do turno quando escolhido
       if (turnoCad.value){
         const dur = duracaoLiquidaHoras(turnoCad.value);
         const h = Math.floor(dur), m = Math.round((dur - h)*60);
@@ -386,7 +399,7 @@
 
     function renderCad(){
       const s = SHIFTS[turnoCad.value];
-      if (!s){ // turno ainda não escolhido
+      if (!s){
         resultadoCad.textContent = "Horas a lançar neste turno: 0h 0min";
         resumoCad.textContent = "";
         sobrasAviso.style.display = "none";
@@ -441,22 +454,17 @@
       }
     }
 
-    // --- init: inicia vazio na aba de Cadência, sem localStorage ---
+    // --- init: aba de Cadência ativa e tudo vazio ---
     (function init(){
-      // força a aba de Cadência ativa
       document.querySelectorAll('.tab-btn').forEach(b=>{ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
       document.querySelector('.tab-btn[data-tab="tab-cad"]').classList.add('active');
       document.querySelector('.tab-btn[data-tab="tab-cad"]').setAttribute('aria-selected','true');
       document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
       document.getElementById('tab-cad').classList.add('active');
 
-      // garante intervalo oculto
-      intervaloBox.style.display = 'none';
-
-      // zera qualquer resíduo antigo salvo no navegador
-      localStorage.removeItem('calcHorasState');
+      document.getElementById("intervaloBox").style.display = 'none';
+      localStorage.removeItem('calcHorasState'); // garante que não restaura valores antigos
     })();
   </script>
 </body>
 </html>
-
